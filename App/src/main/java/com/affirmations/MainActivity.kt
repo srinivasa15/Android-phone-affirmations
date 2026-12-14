@@ -1,6 +1,7 @@
 package com.affirmations
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -12,6 +13,9 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -33,6 +37,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        AffirmationManager.init(this)
+
         statusText = findViewById(R.id.statusText)
         currentAffirmationText = findViewById(R.id.currentAffirmation)
         nextReminderText = findViewById(R.id.nextReminder)
@@ -48,12 +54,33 @@ class MainActivity : AppCompatActivity() {
         }
 
         startButton.setOnClickListener {
-            checkNotificationPermissionAndStartService()
+            if (isServiceRunning) {
+                stopRemindersService()
+            } else {
+                checkNotificationPermissionAndStartService()
+            }
         }
 
         showFirstButton.setOnClickListener {
             showNextAffirmation()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshRemindersServiceStatus()
+    }
+
+    private fun refreshRemindersServiceStatus() {
+        val activityManager =
+            getSystemService(ACTIVITY_SERVICE) as ActivityManager
+
+        isServiceRunning = activityManager
+            .getRunningServices(Int.MAX_VALUE)
+            .any { it.service.className == AffirmationService::class.java.name }
+
+        updateRemindersStatus()
+        updateTimeline()
     }
 
     private fun checkNotificationPermissionAndStartService() {
@@ -82,6 +109,7 @@ class MainActivity : AppCompatActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+
         if (requestCode == NOTIFICATION_PERMISSION_CODE) {
             if (grantResults.isNotEmpty() &&
                 grantResults[0] == PackageManager.PERMISSION_GRANTED
@@ -98,50 +126,118 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startRemindersService() {
-        val serviceIntent = Intent(this, AffirmationService::class.java)
-        startForegroundService(serviceIntent)
+        AffirmationService.startService(this)
+
         isServiceRunning = true
         updateRemindersStatus()
+        updateTimeline()
     }
 
     private fun updateRemindersStatus() {
         if (isServiceRunning) {
             statusText.text = "✓ Reminders Active"
             startButton.text = "Stop Reminders"
-            startButton.setOnClickListener {
-                stopRemindersService()
-            }
         } else {
             statusText.text = "○ Reminders Paused"
             startButton.text = "Start Reminders"
-            startButton.setOnClickListener {
-                checkNotificationPermissionAndStartService()
-            }
         }
     }
 
+    private fun updateTimeline() {
+        reminderTimer?.cancel()
+        reminderTimer = null
+
+        updateTimelineText()
+
+        if (!isServiceRunning) return
+
+        val nextTime = AffirmationManager.getNextAffirmationTime()
+        val remaining = nextTime - System.currentTimeMillis()
+
+        if (remaining > 0) {
+            reminderTimer = object : CountDownTimer(remaining, 1000L) {
+                override fun onTick(millisUntilFinished: Long) {
+                    updateTimelineText()
+                }
+
+                override fun onFinish() {
+                    updateTimelineText()
+                }
+            }.start()
+        }
+    }
+
+    private fun updateTimelineText() {
+        val lastTime = AffirmationManager.getLastAffirmationTime()
+        val nextTime = AffirmationManager.getNextAffirmationTime()
+
+        val lastText = if (lastTime > 0L) {
+            formatTime(lastTime)
+        } else {
+            "Not yet sent"
+        }
+
+        val nextText = if (!isServiceRunning) {
+            "Reminders are stopped"
+        } else if (nextTime > 0L) {
+            formatTime(nextTime)
+        } else {
+            "Scheduling..."
+        }
+
+        val countdownText = if (isServiceRunning && nextTime > 0L) {
+            val remaining = (nextTime - System.currentTimeMillis()).coerceAtLeast(0L)
+
+            val hours = remaining / 3_600_000
+            val minutes = (remaining % 3_600_000) / 60_000
+            val seconds = (remaining % 60_000) / 1000
+
+            if (hours > 0) {
+                "$hours hr $minutes min $seconds sec"
+            } else {
+                "$minutes min $seconds sec"
+            }
+        } else {
+            "—"
+        }
+
+        nextReminderText.text =
+            "Last affirmation: $lastText\n" +
+            "Next affirmation: $nextText\n" +
+            "Time remaining: $countdownText"
+    }
+
+    private fun formatTime(time: Long): String {
+        val formatter = SimpleDateFormat("h:mm a", Locale.getDefault())
+        return formatter.format(Date(time))
+    }
+
     private fun stopRemindersService() {
-        val serviceIntent = Intent(this, AffirmationService::class.java)
-        stopService(serviceIntent)
+        AffirmationService.stopService(this)
+
         isServiceRunning = false
         reminderTimer?.cancel()
+        reminderTimer = null
+
+        AffirmationManager.clearNextAffirmationTime()
+
         updateRemindersStatus()
-        Toast.makeText(this, "Reminders stopped", Toast.LENGTH_SHORT).show()
+        updateTimeline()
+
+        Toast.makeText(
+            this,
+            "Reminders stopped",
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     private fun showNextAffirmation() {
         val affirmation = AffirmationManager.getNextAffirmation()
         currentAffirmationText.text = affirmation
-
-        if (isServiceRunning) {
-            nextReminderText.text = "Next reminder tomorrow at 7 AM"
-        } else {
-            nextReminderText.text = "Start reminders to see your affirmations"
-        }
     }
 
     override fun onDestroy() {
-        super.onDestroy()
         reminderTimer?.cancel()
+        super.onDestroy()
     }
 }

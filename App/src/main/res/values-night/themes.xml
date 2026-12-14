@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Affirmations" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/uplift_primary</item>
+        <item name="colorPrimaryVariant">@color/uplift_primary_variant</item>
+        <item name="colorPrimaryContainer">#45245E</item>
+        <item name="colorOnPrimaryContainer">#FFF3FF</item>
+        <item name="colorOnPrimary">#241832</item>
+        <item name="colorSecondary">@color/uplift_secondary</item>
+        <item name="colorOnSecondary">#241832</item>
+        <item name="colorSurface">@color/uplift_surface</item>
+        <item name="android:colorBackground">@color/uplift_surface</item>
+        <item name="android:statusBarColor">@color/uplift_surface</item>
+        <item name="android:navigationBarColor">@color/uplift_surface</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

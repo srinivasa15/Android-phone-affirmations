@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Affirmations</string>
+    <string name="app_name">Uplift</string>
 
     <!-- Reminder Settings -->
     <string name="pref_interval_title">Reminder Interval</string>
@@ -19,7 +19,7 @@
     <string name="notification_content">Here is your affirmation for now:</string>
 
     <!-- Main Activity -->
-    <string name="title_activity_main">Affirmations</string>
+    <string name="title_activity_main">Uplift</string>
     <string name="current_affirmation">Today\'s Affirmation</string>
     <string name="next_reminder">Next reminder in</string>
 
@@ -34,4 +34,6 @@
     <string name="stop_reminders">Stop Reminders</string>
     <string name="show_first">Show First</string>
 
+    <string name="shortcut_short_label">First Affirmation</string>
+    <string name="shortcut_long_label">Show First Affirmation</string>
 </resources>

@@ -1,114 +1,165 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
-    android:padding="24dp">
+    android:fillViewport="true"
+    android:clipToPadding="false">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:gravity="center_horizontal">
+        android:gravity="center_horizontal"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="36dp"
+        android:paddingBottom="28dp">
 
-        <!-- Day/Night Status -->
         <TextView
-            android:id="@+id/statusText"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="○ Reminders Paused"
+            android:text="✿  UPLIFT"
+            android:textColor="@color/uplift_primary"
+            android:textSize="32sp"
             android:textStyle="bold"
-            android:textSize="20sp"
-            android:gravity="center"
-            android:textColor="?attr/colorPrimary"
-            android:paddingBottom="16dp"/>
+            android:letterSpacing="0.04"
+            android:gravity="center"/>
 
-        <!-- Current Affirmation Card -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Become your own inspiration."
+            android:textColor="@color/uplift_muted"
+            android:textSize="15sp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="30dp"/>
+
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
-            app:cardCornerRadius="24dp"
-            app:cardBackgroundColor="?attr/colorPrimaryContainer"
-            app:cardElevation="8dp">
+            android:layout_marginBottom="22dp"
+            app:cardCornerRadius="28dp"
+            app:cardElevation="3dp"
+            app:cardBackgroundColor="@color/uplift_card_start"
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="32dp"
-                android:gravity="center">
+                android:gravity="center"
+                android:background="@drawable/uplift_affirmation_gradient"
+                android:paddingStart="26dp"
+                android:paddingEnd="26dp"
+                android:paddingTop="42dp"
+                android:paddingBottom="42dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/current_affirmation"
-                    android:textColor="?attr/colorOnPrimaryContainer"
-                    android:textSize="14sp"
+                    android:text="A MOMENT FOR YOU"
+                    android:textColor="@color/uplift_on_card"
+                    android:textSize="12sp"
                     android:textStyle="bold"
-                    android:letterSpacing="0.1"
-                    android:paddingBottom="8dp"/>
+                    android:letterSpacing="0.16"
+                    android:layout_marginBottom="22dp"/>
 
                 <TextView
                     android:id="@+id/currentAffirmation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="You are capable of wonderful things."
+                    android:textColor="@color/uplift_on_card"
+                    android:textSize="27sp"
+                    android:textStyle="bold"
+                    android:gravity="center"
+                    android:lineSpacingExtra="8dp"/>
+
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tap start to begin"
-                    android:textColor="?attr/colorPrimary"
+                    android:text="✦"
+                    android:textColor="@color/uplift_on_card"
                     android:textSize="24sp"
-                    android:gravity="center"
-                    android:lineSpacingExtra="8dp"
-                    android:textStyle="bold"/>
-
+                    android:layout_marginTop="22dp"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Time Remaining -->
-        <TextView
-            android:id="@+id/nextReminder"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Start reminders to see your affirmations"
-            android:textColor="?attr/colorSecondary"
+            android:orientation="vertical"
             android:gravity="center"
-            android:textSize="16sp"
-            android:paddingBottom="16dp"/>
+            android:background="@drawable/uplift_affirmation_gradient"
+            android:alpha="0.95"
+            android:padding="18dp"
+            android:layout_marginBottom="24dp">
 
-        <!-- Pause Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/pauseButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:text="⏸️ Pause"
-            android:textSize="14sp"
-            app:cornerRadius="12dp"
-            android:paddingStart="32dp"
-            android:paddingEnd="32dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="32dp"/>
+            <TextView
+                android:id="@+id/statusText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="○ Reminders Paused"
+                android:textColor="@color/uplift_on_card"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:gravity="center"/>
 
-        <!-- Action Buttons -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/startButton"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:text="Start Reminders"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:cornerRadius="16dp"
-            android:paddingStart="32dp"
-            android:paddingEnd="32dp"/>
+            <TextView
+                android:id="@+id/nextReminder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Start reminders to receive positive thoughts."
+                android:textColor="@color/uplift_on_card"
+                android:textSize="13sp"
+                android:gravity="center"
+                android:layout_marginTop="7dp"/>
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/showFirstButton"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:text="Show First"
+            android:layout_height="58dp"
+            android:text="✦  New Affirmation"
             android:textSize="16sp"
-            app:cornerRadius="16dp"
-            android:paddingStart="32dp"
-            android:paddingEnd="32dp"
-            android:layout_marginTop="12dp"/>
+            android:textStyle="bold"
+            android:textColor="@color/uplift_white"
+            app:backgroundTint="@color/uplift_button"
+            app:cornerRadius="18dp"
+            android:layout_marginBottom="12dp"/>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/startButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Start Reminders"
+            android:textSize="15sp"
+            android:textColor="@color/uplift_primary"
+            app:backgroundTint="@color/uplift_status_background"
+            app:strokeColor="@color/uplift_primary"
+            app:strokeWidth="1dp"
+            app:cornerRadius="18dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/pauseButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⏸  Pause options"
+            android:textSize="14sp"
+            android:textColor="@color/uplift_muted"
+            app:backgroundTint="@android:color/transparent"
+            app:cornerRadius="18dp"
+            android:layout_marginTop="10dp"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Small reminders. A brighter you."
+            android:textColor="@color/uplift_muted"
+            android:textSize="13sp"
+            android:gravity="center"
+            android:layout_marginTop="22dp"/>
     </LinearLayout>
 </ScrollView>

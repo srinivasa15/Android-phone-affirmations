@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.Affirmations" parent="@android:style/Theme.DeviceDefault" />
+<resources>
+    <style name="Theme.Affirmations" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/uplift_primary</item>
+        <item name="colorPrimaryVariant">@color/uplift_primary_variant</item>
+        <item name="colorPrimaryContainer">#EADDFF</item>
+        <item name="colorOnPrimaryContainer">#21005D</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">@color/uplift_secondary</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSurface">@color/uplift_surface</item>
+        <item name="android:colorBackground">@color/uplift_surface</item>
+        <item name="android:statusBarColor">@color/uplift_surface</item>
+        <item name="android:navigationBarColor">@color/uplift_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
 </resources>

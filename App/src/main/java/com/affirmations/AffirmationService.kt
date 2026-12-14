@@ -23,7 +23,10 @@ class AffirmationService : Service() {
     companion object {
         private const val CHANNEL_ID = "affirmation_channel"
         private const val NOTIFICATION_ID = 100
-        private const val ONEMONTHHUNDREDMILLISECOND = 30 * 60 * 1000L
+        private const val REMINDER_NOTIFICATION_ID = 101
+        private const val REMINDER_INTERVAL_MS = 30 * 60 * 1000L
+
+        const val ACTION_RESCHEDULE = "com.affirmations.ACTION_RESCHEDULE"
 
         fun startService(context: Context) {
             val intent = Intent(context, AffirmationService::class.java)
@@ -34,9 +37,20 @@ class AffirmationService : Service() {
             }
         }
 
+        fun rescheduleService(context: Context) {
+            val intent = Intent(context, AffirmationService::class.java).apply {
+                action = ACTION_RESCHEDULE
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+
         fun stopService(context: Context) {
-            val intent = Intent(context, AffirmationService::class.java)
-            context.stopService(intent)
+            context.stopService(Intent(context, AffirmationService::class.java))
         }
     }
 
@@ -44,15 +58,15 @@ class AffirmationService : Service() {
         super.onCreate()
         AffirmationManager.init(this)
         createNotificationChannel()
-        updateReminderNextTime()
-        scheduleNewReminder()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        AffirmationManager.init(this)
         createNotificationChannel()
+
         startForeground(NOTIFICATION_ID, createNotification())
-        updateReminderNextTime()
         scheduleNewReminder()
+
         return START_STICKY
     }
 
@@ -61,14 +75,16 @@ class AffirmationService : Service() {
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 getString(R.string.notification_channel_name),
-                NotificationManager.IMPORTANCE_DEFAULT
-            )
-            channel.description = "Daily Affirmation Reminders"
-            channel.enableLights(false)
-            channel.enableVibration(false)
-            channel.sound = null
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Daily Affirmation Reminders"
+                enableLights(false)
+                enableVibration(false)
+                setSound(null, null)
+            }
 
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE)
+                as NotificationManager
             manager.createNotificationChannel(channel)
         }
     }
@@ -87,61 +103,53 @@ class AffirmationService : Service() {
             .setContentText(getString(R.string.notification_content))
             .setSmallIcon(android.R.drawable.ic_menu_myplaces)
             .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
 
     private fun scheduleNewReminder() {
-        runnable?.cancel()
+        runnable?.let { handler.removeCallbacks(it) }
 
         val now = System.currentTimeMillis()
-        val pauseUntil = AffirmationManager.isCurrentlyPaused()
+        val pauseUntil = AffirmationManager.getPauseUntil()
 
-        if (pauseUntil) {
-            val pauseEnd = AffirmationManager.use this@AffirmationService.prefs?.getLong(
-                AffirmationManager.KEYTEMP_PAUSE_END,
-                0
-            ) ?: now
+        val shouldShowAffirmation: Boolean
+        val targetTime: Long
+        val nextAffirmationTime: Long
 
-            val remainingMs = pauseEnd - now
-            handler.postDelayed({
-                if (!isCurrentlyRunning()) {
-                    createNotificationChannel()
-                    startForeground(NOTIFICATION_ID, createNotification())
-                }
-                showToast(" Reminder paused until ${String.format(
-                    "%02d:%02d",
-                    (pauseEnd / (1000 * 60 * 60)) % 24,
-                    (pauseEnd / (1000 * 60)) % 60
-                )}")
-                scheduleNewReminder()
-            }, remainingMs)
-            return
-        }
-
-        val isNightTime = AffirmationManager.isNightTime(now)
-        if (isNightTime) {
-            handler.postDelayed({
-                if (!isCurrentlyRunning()) {
-                    createNotificationChannel()
-                    startForeground(NOTIFICATION_ID, createNotification())
-                }
-                showToast("🌙 No reminders during bedtime mode")
-                scheduleNewReminder()
-            }, ONEMONTHHUNDREDMILLISECOND)
-            return
-        }
-
-        handler.postDelayed({
-            if (!isCurrentlyRunning()) {
-                createNotificationChannel()
-                startForeground(NOTIFICATION_ID, createNotification())
+        when {
+            pauseUntil > now -> {
+                targetTime = pauseUntil
+                nextAffirmationTime = targetTime + REMINDER_INTERVAL_MS
+                shouldShowAffirmation = false
             }
-            showAffirmationNotification()
+
+            AffirmationManager.isNightTime(now) -> {
+                targetTime = AffirmationManager.getNextBedtimeEnd(now)
+                nextAffirmationTime = targetTime + REMINDER_INTERVAL_MS
+                shouldShowAffirmation = false
+            }
+
+            else -> {
+                targetTime = now + REMINDER_INTERVAL_MS
+                nextAffirmationTime = targetTime
+                shouldShowAffirmation = true
+            }
+        }
+
+        AffirmationManager.saveNextAffirmationTime(nextAffirmationTime)
+
+        val delay = (targetTime - now).coerceAtLeast(1000L)
+
+        runnable = Runnable {
+            if (shouldShowAffirmation) {
+                showAffirmationNotification()
+            }
             scheduleNewReminder()
-        }, ONEMONTHHUNDREDMILLISECOND)
+        }
+
+        handler.postDelayed(runnable!!, delay)
     }
 
     private fun showAffirmationNotification() {
@@ -150,7 +158,7 @@ class AffirmationService : Service() {
         val intent = Intent(this, MainActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(
             this,
-            0,
+            1,
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
@@ -163,73 +171,25 @@ class AffirmationService : Service() {
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setSound(null)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
 
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, notification)
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE)
+            as NotificationManager
 
-        showToast(affirmation)
-    }
+        manager.notify(REMINDER_NOTIFICATION_ID, notification)
 
-    private fun showToast(message: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channelId = "toast_channel"
-            val channel = NotificationChannel(
-                channelId,
-                "Toast Notifications",
-                NotificationManager.IMPORTANCE_LOW
-            )
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.createNotificationChannel(channel)
-
-            val notification = NotificationCompat.Builder(this, channelId)
-                .setContentTitle("")
-                .setContentText(message)
-                .setSmallIcon(android.R.drawable.ic_menu_myplaces)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .build()
-
-            val id = System.currentTimeMillis().toInt()
-            manager.notify(id, notification)
-        }
-    }
-
-    private fun isCurrentlyRunning(): Boolean {
-        return true
-    }
-
-    private fun updateReminderNextTime() {
-        // Can be used to update the time displayed on the app screen
-        val now = System.currentTimeMillis()
-        val pauseUntil = AffirmationManager.isCurrentlyPaused()
-        val isNightTime = AffirmationManager.isNightTime(now)
-
-        if (pauseUntil) {
-            // Update UI to show pause remaining
-            return
-        }
-
-        if (isNightTime) {
-            // Update UI to show bedtime mode
-            return
-        }
-
-        // Update UI to show 30 minutes
-        return
+        AffirmationManager.saveLastAffirmationTime()
     }
 
     override fun onDestroy() {
+        runnable?.let { handler.removeCallbacks(it) }
+        runnable = null
         super.onDestroy()
-        runnable?.cancel()
     }
 
     inner class LocalBinder : Binder() {
         fun getService(): AffirmationService = this@AffirmationService
     }
 
-    override fun onBind(intent: Intent?): IBinder? {
-        return binder
-    }
+    override fun onBind(intent: Intent?): IBinder = binder
 }

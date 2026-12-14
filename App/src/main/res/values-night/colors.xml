@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="uplift_primary">#D0B3FF</color>
+    <color name="uplift_primary_variant">#A77AE0</color>
+    <color name="uplift_secondary">#C7A5F4</color>
+    <color name="uplift_surface">#15111D</color>
+    <color name="uplift_card_start">#352052</color>
+    <color name="uplift_card_middle">#45245E</color>
+    <color name="uplift_card_end">#652F70</color>
+    <color name="uplift_on_card">#FFF3FF</color>
+    <color name="uplift_button">#8551C9</color>
+    <color name="uplift_status_background">#30223D</color>
+    <color name="uplift_text">#F5EDFA</color>
+    <color name="uplift_muted">#C2B2CF</color>
+    <color name="uplift_white">#FFFFFF</color>
+</resources>
