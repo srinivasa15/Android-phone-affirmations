@@ -69,6 +69,19 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshRemindersServiceStatus()
+
+        if (AffirmationManager.areRemindersEnabled() && !isServiceRunning) {
+            val notificationPermissionGranted =
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+
+            if (notificationPermissionGranted) {
+                startRemindersService()
+            }
+        }
     }
 
     private fun refreshRemindersServiceStatus() {
@@ -126,6 +139,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startRemindersService() {
+        AffirmationManager.setRemindersEnabled(true)
         AffirmationService.startService(this)
 
         isServiceRunning = true
@@ -213,6 +227,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun stopRemindersService() {
+        AffirmationManager.setRemindersEnabled(false)
         AffirmationService.stopService(this)
 
         isServiceRunning = false

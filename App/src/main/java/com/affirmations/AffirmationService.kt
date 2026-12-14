@@ -132,7 +132,14 @@ class AffirmationService : Service() {
             }
 
             else -> {
-                targetTime = now + REMINDER_INTERVAL_MS
+                val savedNextTime = AffirmationManager.getNextAffirmationTime()
+
+                targetTime = if (savedNextTime > now) {
+                    savedNextTime
+                } else {
+                    now + REMINDER_INTERVAL_MS
+                }
+
                 nextAffirmationTime = targetTime
                 shouldShowAffirmation = true
             }

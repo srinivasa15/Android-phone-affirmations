@@ -11,6 +11,7 @@ object AffirmationManager {
     private const val KEY_PAUSE_END = "temp_pause_end"
     private const val KEY_LAST_AFFIRMATION = "last_affirmation_time"
     private const val KEY_NEXT_AFFIRMATION = "next_affirmation_time"
+    private const val KEY_REMINDERS_ENABLED = "reminders_enabled"
 
     private var prefs: SharedPreferences? = null
     private var affirmations: Array<String> = emptyArray()
@@ -85,6 +86,21 @@ object AffirmationManager {
 
     fun clearNextAffirmationTime() {
         prefs?.edit()?.remove(KEY_NEXT_AFFIRMATION)?.apply()
+    }
+
+    fun setRemindersEnabled(enabled: Boolean) {
+        prefs?.edit()?.putBoolean(KEY_REMINDERS_ENABLED, enabled)?.apply()
+    }
+
+    fun areRemindersEnabled(): Boolean {
+        val preferences = prefs ?: return false
+
+        if (preferences.contains(KEY_REMINDERS_ENABLED)) {
+            return preferences.getBoolean(KEY_REMINDERS_ENABLED, false)
+        }
+
+        // Upgrade compatibility: recognise reminders enabled in older versions.
+        return getNextAffirmationTime() > System.currentTimeMillis()
     }
 
     private fun getTodayKey(): String {
