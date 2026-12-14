@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Green theme for Nothing Phone (1) vibe -->
+    <color name="purple_200">#D0BCFF</color>
+    <color name="purple_500">#6200EE</color>
+    <color name="purple_700">#3700B3</color>
+    <color name="teal_200">#03DAC5</color>
+    <color name="teal_700">#018786</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="daily_day_background">#FF66F56F</color>
+    <color name="daily_night_background">#FF1A1A1A</color>
+    <color name="daily_accent">#FF64D169</color>
+    <color name="daily_surface">#FF000000</color>
+    <color name="daily_on_surface">#FFFFFFFF</color>
+</resources>

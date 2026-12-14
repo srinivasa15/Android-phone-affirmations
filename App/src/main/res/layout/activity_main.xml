@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:padding="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
+
+        <!-- Day/Night Status -->
+        <TextView
+            android:id="@+id/statusText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="○ Reminders Paused"
+            android:textStyle="bold"
+            android:textSize="20sp"
+            android:gravity="center"
+            android:textColor="?attr/colorPrimary"
+            android:paddingBottom="16dp"/>
+
+        <!-- Current Affirmation Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            app:cardCornerRadius="24dp"
+            app:cardBackgroundColor="?attr/colorPrimaryContainer"
+            app:cardElevation="8dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="32dp"
+                android:gravity="center">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/current_affirmation"
+                    android:textColor="?attr/colorOnPrimaryContainer"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.1"
+                    android:paddingBottom="8dp"/>
+
+                <TextView
+                    android:id="@+id/currentAffirmation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Tap start to begin"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="24sp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="8dp"
+                    android:textStyle="bold"/>
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Time Remaining -->
+        <TextView
+            android:id="@+id/nextReminder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Start reminders to see your affirmations"
+            android:textColor="?attr/colorSecondary"
+            android:gravity="center"
+            android:textSize="16sp"
+            android:paddingBottom="16dp"/>
+
+        <!-- Pause Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/pauseButton"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="⏸️ Pause"
+            android:textSize="14sp"
+            app:cornerRadius="12dp"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="32dp"/>
+
+        <!-- Action Buttons -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/startButton"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:text="Start Reminders"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:cornerRadius="16dp"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/showFirstButton"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:text="Show First"
+            android:textSize="16sp"
+            app:cornerRadius="16dp"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp"
+            android:layout_marginTop="12dp"/>
+
+    </LinearLayout>
+</ScrollView>

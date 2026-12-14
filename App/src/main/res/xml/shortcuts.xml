@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="show_first"
+        android:shortcutShortLabel="First Affirmation"
+        android:shortcutLongLabel="Show First Affirmation"
+        android:shortcutActionIntent="android.intent.action.VIEW /com.affirmations.MainActivity/com.affirmations.MainActivity.FIRST_ACTION">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.affirmations.MainActivity"
+            android:targetPackage="com.affirmations" />
+        <categories android:name="android.intent.category.DEFAULT" />
+    </shortcut>
+</shortcuts>
