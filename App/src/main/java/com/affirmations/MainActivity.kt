@@ -1,7 +1,7 @@
 package com.affirmations
 
 import android.Manifest
-import android.app.ActivityManager
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -26,7 +26,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var startButton: Button
     private lateinit var showFirstButton: Button
 
-    private var isServiceRunning = false
+    private var remindersEnabled = false
     private var reminderTimer: CountDownTimer? = null
 
     companion object {
@@ -39,12 +39,17 @@ class MainActivity : AppCompatActivity() {
 
         AffirmationManager.init(this)
 
+        // Stop the previous Handler-based reminder service.
+        stopService(Intent(this, AffirmationService::class.java))
+
         statusText = findViewById(R.id.statusText)
         currentAffirmationText = findViewById(R.id.currentAffirmation)
         nextReminderText = findViewById(R.id.nextReminder)
         pauseButton = findViewById(R.id.pauseButton)
         startButton = findViewById(R.id.startButton)
         showFirstButton = findViewById(R.id.showFirstButton)
+
+        remindersEnabled = AffirmationManager.areRemindersEnabled()
 
         updateRemindersStatus()
         showNextAffirmation()
@@ -54,10 +59,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         startButton.setOnClickListener {
-            if (isServiceRunning) {
-                stopRemindersService()
+            if (remindersEnabled) {
+                stopReminders()
             } else {
-                checkNotificationPermissionAndStartService()
+                checkNotificationPermissionAndStart()
             }
         }
 
@@ -68,38 +73,36 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        refreshRemindersServiceStatus()
-    }
 
-    private fun refreshRemindersServiceStatus() {
-        val activityManager =
-            getSystemService(ACTIVITY_SERVICE) as ActivityManager
+        AffirmationManager.init(this)
 
-        isServiceRunning = activityManager
-            .getRunningServices(Int.MAX_VALUE)
-            .any { it.service.className == AffirmationService::class.java.name }
+        // Ensure an old version's foreground service cannot run alongside alarms.
+        stopService(Intent(this, AffirmationService::class.java))
+
+        remindersEnabled = AffirmationManager.areRemindersEnabled()
+
+        if (remindersEnabled && ReminderScheduler.isWindowConfigured(this)) {
+            ReminderScheduler.scheduleNext(this)
+        }
 
         updateRemindersStatus()
         updateTimeline()
     }
 
-    private fun checkNotificationPermissionAndStartService() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                    NOTIFICATION_PERMISSION_CODE
-                )
-            } else {
-                startRemindersService()
-            }
+    private fun checkNotificationPermissionAndStart() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                NOTIFICATION_PERMISSION_CODE
+            )
         } else {
-            startRemindersService()
+            configureWindowAndStart()
         }
     }
 
@@ -114,7 +117,7 @@ class MainActivity : AppCompatActivity() {
             if (grantResults.isNotEmpty() &&
                 grantResults[0] == PackageManager.PERMISSION_GRANTED
             ) {
-                startRemindersService()
+                configureWindowAndStart()
             } else {
                 Toast.makeText(
                     this,
@@ -125,16 +128,96 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun startRemindersService() {
-        AffirmationService.startService(this)
+    private fun configureWindowAndStart() {
+        if (ReminderScheduler.isWindowConfigured(this)) {
+            activateReminders()
+            return
+        }
 
-        isServiceRunning = true
+        Toast.makeText(
+            this,
+            "Choose when Affinesta should send your daily affirmations",
+            Toast.LENGTH_LONG
+        ).show()
+
+        TimePickerDialog(
+            this,
+            { _, startHour, startMinute ->
+                val start = startHour * 60 + startMinute
+
+                TimePickerDialog(
+                    this,
+                    endTimeSelection@{ _, endHour, endMinute ->
+                        val end = endHour * 60 + endMinute
+
+                        if (end <= start) {
+                            Toast.makeText(
+                                this,
+                                "End time must be later than start time",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@endTimeSelection
+                        }
+
+                        if (ReminderScheduler.saveWindow(this, start, end)) {
+                            activateReminders()
+                        }
+                    },
+                    22,
+                    0,
+                    false
+                ).apply {
+                    setTitle("When should reminders stop?")
+                    show()
+                }
+            },
+            8,
+            0,
+            false
+        ).apply {
+            setTitle("When should reminders start?")
+            show()
+        }
+    }
+
+    private fun activateReminders() {
+        AffirmationManager.init(this)
+        AffirmationManager.setRemindersEnabled(true)
+
+        remindersEnabled = true
+        ReminderScheduler.scheduleNext(this)
+
         updateRemindersStatus()
         updateTimeline()
+
+        Toast.makeText(
+            this,
+            "Affinesta reminders activated",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun stopReminders() {
+        AffirmationManager.setRemindersEnabled(false)
+        ReminderScheduler.cancel(this)
+        AffirmationManager.clearNextAffirmationTime()
+
+        remindersEnabled = false
+        reminderTimer?.cancel()
+        reminderTimer = null
+
+        updateRemindersStatus()
+        updateTimeline()
+
+        Toast.makeText(
+            this,
+            "Reminders stopped",
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     private fun updateRemindersStatus() {
-        if (isServiceRunning) {
+        if (remindersEnabled) {
             statusText.text = "✓ Reminders Active"
             startButton.text = "Stop Reminders"
         } else {
@@ -149,7 +232,7 @@ class MainActivity : AppCompatActivity() {
 
         updateTimelineText()
 
-        if (!isServiceRunning) return
+        if (!remindersEnabled) return
 
         val nextTime = AffirmationManager.getNextAffirmationTime()
         val remaining = nextTime - System.currentTimeMillis()
@@ -177,7 +260,7 @@ class MainActivity : AppCompatActivity() {
             "Not yet sent"
         }
 
-        val nextText = if (!isServiceRunning) {
+        val nextText = if (!remindersEnabled) {
             "Reminders are stopped"
         } else if (nextTime > 0L) {
             formatTime(nextTime)
@@ -185,9 +268,8 @@ class MainActivity : AppCompatActivity() {
             "Scheduling..."
         }
 
-        val countdownText = if (isServiceRunning && nextTime > 0L) {
+        val countdownText = if (remindersEnabled && nextTime > 0L) {
             val remaining = (nextTime - System.currentTimeMillis()).coerceAtLeast(0L)
-
             val hours = remaining / 3_600_000
             val minutes = (remaining % 3_600_000) / 60_000
             val seconds = (remaining % 60_000) / 1000
@@ -208,32 +290,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun formatTime(time: Long): String {
-        val formatter = SimpleDateFormat("h:mm a", Locale.getDefault())
-        return formatter.format(Date(time))
-    }
-
-    private fun stopRemindersService() {
-        AffirmationService.stopService(this)
-
-        isServiceRunning = false
-        reminderTimer?.cancel()
-        reminderTimer = null
-
-        AffirmationManager.clearNextAffirmationTime()
-
-        updateRemindersStatus()
-        updateTimeline()
-
-        Toast.makeText(
-            this,
-            "Reminders stopped",
-            Toast.LENGTH_SHORT
-        ).show()
+        return SimpleDateFormat("h:mm a", Locale.getDefault())
+            .format(Date(time))
     }
 
     private fun showNextAffirmation() {
-        val affirmation = AffirmationManager.getNextAffirmation()
-        currentAffirmationText.text = affirmation
+        currentAffirmationText.text = AffirmationManager.getNextAffirmation()
     }
 
     override fun onDestroy() {

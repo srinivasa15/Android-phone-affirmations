@@ -22,6 +22,7 @@ class AffirmationService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "affirmation_channel"
+        private const val REMINDER_CHANNEL_ID = "affirmation_reminders"
         private const val NOTIFICATION_ID = 100
         private const val REMINDER_NOTIFICATION_ID = 101
         private const val REMINDER_INTERVAL_MS = 30 * 60 * 1000L
@@ -86,6 +87,18 @@ class AffirmationService : Service() {
             val manager = getSystemService(Context.NOTIFICATION_SERVICE)
                 as NotificationManager
             manager.createNotificationChannel(channel)
+
+            val reminderChannel = NotificationChannel(
+                REMINDER_CHANNEL_ID,
+                "Affirmation Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Your scheduled personal affirmation reminders"
+                enableLights(true)
+                enableVibration(true)
+            }
+
+            manager.createNotificationChannel(reminderChannel)
         }
     }
 
@@ -132,7 +145,14 @@ class AffirmationService : Service() {
             }
 
             else -> {
-                targetTime = now + REMINDER_INTERVAL_MS
+                val savedNextTime = AffirmationManager.getNextAffirmationTime()
+
+                targetTime = if (savedNextTime > now) {
+                    savedNextTime
+                } else {
+                    now + REMINDER_INTERVAL_MS
+                }
+
                 nextAffirmationTime = targetTime
                 shouldShowAffirmation = true
             }
@@ -153,6 +173,13 @@ class AffirmationService : Service() {
     }
 
     private fun showAffirmationNotification() {
+        // Never send an affirmation while reminders are paused or bedtime is active.
+        if (AffirmationManager.isCurrentlyPaused() ||
+            AffirmationManager.isNightTime()
+        ) {
+            return
+        }
+
         val affirmation = AffirmationManager.getNextAffirmation()
 
         val intent = Intent(this, MainActivity::class.java)
@@ -163,7 +190,7 @@ class AffirmationService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(this, REMINDER_CHANNEL_ID)
             .setContentTitle("Daily Affirmations")
             .setContentText(affirmation)
             .setStyle(NotificationCompat.BigTextStyle().bigText(affirmation))

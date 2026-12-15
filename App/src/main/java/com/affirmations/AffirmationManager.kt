@@ -11,6 +11,7 @@ object AffirmationManager {
     private const val KEY_PAUSE_END = "temp_pause_end"
     private const val KEY_LAST_AFFIRMATION = "last_affirmation_time"
     private const val KEY_NEXT_AFFIRMATION = "next_affirmation_time"
+    private const val KEY_REMINDERS_ENABLED = "reminders_enabled"
 
     private var prefs: SharedPreferences? = null
     private var affirmations: Array<String> = emptyArray()
@@ -34,17 +35,6 @@ object AffirmationManager {
     fun getNextAffirmation(): String {
         val preferences = prefs ?: return "Tap start to begin"
         if (affirmations.isEmpty()) return "All is Well."
-
-        val now = System.currentTimeMillis()
-
-        val pauseUntil = getPauseUntil()
-        if (pauseUntil > now) {
-            return "⏸️ Reminders paused\nResume in: ${formatRemainingTime(pauseUntil)}"
-        }
-
-        if (isNightTime(now)) {
-            return "🌙 Bedtime Mode Active\nStay calm. Rest well.\nTomorrow, fresh affirmations await."
-        }
 
         val todayKey = getTodayKey()
         val used = preferences.getStringSet(todayKey, emptySet())
@@ -87,6 +77,21 @@ object AffirmationManager {
         prefs?.edit()?.remove(KEY_NEXT_AFFIRMATION)?.apply()
     }
 
+    fun setRemindersEnabled(enabled: Boolean) {
+        prefs?.edit()?.putBoolean(KEY_REMINDERS_ENABLED, enabled)?.apply()
+    }
+
+    fun areRemindersEnabled(): Boolean {
+        val preferences = prefs ?: return false
+
+        if (preferences.contains(KEY_REMINDERS_ENABLED)) {
+            return preferences.getBoolean(KEY_REMINDERS_ENABLED, false)
+        }
+
+        // Upgrade compatibility: recognise reminders enabled in older versions.
+        return getNextAffirmationTime() > System.currentTimeMillis()
+    }
+
     private fun getTodayKey(): String {
         val calendar = Calendar.getInstance()
         return "used_${calendar.get(Calendar.YEAR)}_${calendar.get(Calendar.MONTH)}_${calendar.get(Calendar.DAY_OF_MONTH)}"
@@ -95,7 +100,7 @@ object AffirmationManager {
     fun pauseForDay() {
         val calendar = Calendar.getInstance()
         calendar.add(Calendar.DAY_OF_MONTH, 1)
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.HOUR_OF_DAY, 7)
         calendar.set(Calendar.MINUTE, 0)
         calendar.set(Calendar.SECOND, 0)
         calendar.set(Calendar.MILLISECOND, 0)
@@ -122,7 +127,7 @@ object AffirmationManager {
         setPauseUntil(calendar.timeInMillis)
     }
 
-    private fun setPauseUntil(time: Long) {
+    fun setPauseUntil(time: Long) {
         prefs?.edit()?.putLong(KEY_PAUSE_END, time)?.apply()
     }
 
