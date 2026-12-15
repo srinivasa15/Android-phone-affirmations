@@ -10,7 +10,6 @@
 
     <!-- Pause Modes -->
     <string name="pref_pause_day_title">Pause Today</string>
-    <string name="pref_pause_night_title">Bedtime Mode</string>
     <string name="pref_pause_temp_title">Pause for a While</string>
 
     <!-- Notification -->
@@ -27,7 +26,6 @@
     <string name="pause_for_day">Pause for the day</string>
     <string name="pause_for_hours">Pause for 2 hours</string>
     <string name="pause_for_while">Pause for a while</string>
-    <string name="pause_for_night">Bedtime mode (10 PM - 7 AM)</string>
 
     <!-- Action Buttons -->
     <string name="start_reminders">Start Reminders</string>

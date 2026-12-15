@@ -36,17 +36,6 @@ object AffirmationManager {
         val preferences = prefs ?: return "Tap start to begin"
         if (affirmations.isEmpty()) return "All is Well."
 
-        val now = System.currentTimeMillis()
-
-        val pauseUntil = getPauseUntil()
-        if (pauseUntil > now) {
-            return "⏸️ Reminders paused\nResume in: ${formatRemainingTime(pauseUntil)}"
-        }
-
-        if (isNightTime(now)) {
-            return "🌙 Bedtime Mode Active\nStay calm. Rest well.\nTomorrow, fresh affirmations await."
-        }
-
         val todayKey = getTodayKey()
         val used = preferences.getStringSet(todayKey, emptySet())
             ?.toMutableSet() ?: mutableSetOf()
@@ -111,7 +100,7 @@ object AffirmationManager {
     fun pauseForDay() {
         val calendar = Calendar.getInstance()
         calendar.add(Calendar.DAY_OF_MONTH, 1)
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.HOUR_OF_DAY, 7)
         calendar.set(Calendar.MINUTE, 0)
         calendar.set(Calendar.SECOND, 0)
         calendar.set(Calendar.MILLISECOND, 0)
@@ -138,7 +127,7 @@ object AffirmationManager {
         setPauseUntil(calendar.timeInMillis)
     }
 
-    private fun setPauseUntil(time: Long) {
+    fun setPauseUntil(time: Long) {
         prefs?.edit()?.putLong(KEY_PAUSE_END, time)?.apply()
     }
 
